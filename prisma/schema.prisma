@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"  
+}
+
+model Client {
+  id        String   @id @default(uuid())
+  name      String
+  document  String   @unique // CPF ou CNPJ
+  phone     String
+  address   String
+  rentals   Rental[] // Um cliente pode ter várias locações
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Item {
+  id               String   @id @default(uuid())
+  name             String
+  category         String   // ex: "Móveis", "Louças"
+  dailyRate        Decimal  // Valor da diária
+  totalQuantity    Int      // Quantidade total no estoque
+  // A relação com as locações (uma peça pode estar em várias locações ao longo do tempo)
+  rentals          RentalItem[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Rental {
+  id          String   @id @default(uuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id])
+  startDate   DateTime // Data de retirada
+  endDate     DateTime // Data de devolução prevista
+  status      String   @default("PENDING") // PENDING, ACTIVE, COMPLETED, CANCELED
+  totalAmount Decimal  // Valor total do aluguel
+  items       RentalItem[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Tabela pivô para registrar quais peças estão em qual locação e a quantidade de cada uma
+model RentalItem {
+  id       String @id @default(uuid())
+  rentalId String
+  rental   Rental @relation(fields: [rentalId], references: [id])
+  itemId   String
+  item     Item   @relation(fields: [itemId], references: [id])
+  quantity Int    // Quantidade daquela peça específica nesta locação específica
+}
